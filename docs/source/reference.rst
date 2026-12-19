@@ -10,6 +10,11 @@ Configuration
     The root directory of the Doorstop tree. Relative to Sphinx's 'conf.py'
     file. Default ``"."``.
 
+    If the Doorstop tree is inside the Sphinx source directory, its Markdown item
+    files are added to Sphinx's `exclude_patterns`_ automatically, so they are not
+    read as separate pages. Other files in the document directories, e.g. an
+    ``index.md``, can still be used as pages.
+
 .. confval:: doorstop_custom_attribute_name_map
     :type: ``dict[str, str] | None``
 
@@ -77,5 +82,6 @@ The link becomes a reference to the item in the Sphinx build, also if that item
 is included on another page. As with :rst:role:`doorstop:ref`, the linked item
 must be included in the Sphinx project.
 
+.. _exclude_patterns: https://www.sphinx-doc.org/en/master/usage/configuration.html#confval-exclude_patterns
 .. _any role: https://www.sphinx-doc.org/en/master/usage/referencing.html#role-any
 .. _Doorstop item level: https://doorstop.readthedocs.io/en/latest/reference/item.html#level

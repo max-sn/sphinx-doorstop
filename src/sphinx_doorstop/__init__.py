@@ -7,6 +7,7 @@ from sphinx.util.typing import ExtensionMetadata
 
 from sphinx_doorstop._version import __version__
 from sphinx_doorstop.domain import SphinxDoorstopDomain
+from sphinx_doorstop.exclude import exclude_item_files
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
@@ -41,6 +42,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
         ),
     )
     app.add_domain(SphinxDoorstopDomain)
+    app.connect("config-inited", exclude_item_files)
 
     return {
         "version": __version__,
