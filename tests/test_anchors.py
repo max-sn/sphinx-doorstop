@@ -111,12 +111,12 @@ def test_headings_in_item_text_do_not_warn(app: SphinxTestApp, warning) -> None:
 
 @pytest.mark.parametrize("parser", PARSERS)
 def test_level_one_heading_in_item_does_not_leave_synthetic_heading(app: SphinxTestApp, parser: str) -> None:
-    """A second level 1 heading in item text does not leave the synthetic ``item`` section on the page."""
+    """A second level 1 heading in item text does not leave the synthetic section on the page."""
     app.build()
     doctree: nodes.document = app.env.get_doctree("requirements")
     item_section = find_section(doctree, item_anchor("REQ004"))
 
-    assert "item" not in [section_title(section) for section in item_section.findall(nodes.section)]
+    assert item_anchor("REQ004") not in [section_title(section) for section in item_section.findall(nodes.section)]
     assert (
         section_title(find_section(doctree, heading_anchor("REQ004", "another-top-heading"))) == "Another top heading"
     )
@@ -132,6 +132,17 @@ def test_link_to_target_in_same_item_uses_scoped_anchor(app: SphinxTestApp, pars
     assert f'id="{item_anchor("REQ005")}-my-target"' in html
     assert f'href="#{item_anchor("REQ005")}-my-target"' in html
     assert 'href="#my-target"' not in html
+
+
+@pytest.mark.parametrize("parser", PARSERS)
+def test_heading_named_item_keeps_its_anchor(app: SphinxTestApp, parser: str) -> None:
+    """A heading named like the old synthetic ``item`` heading gets a predictable id, and links to it work."""
+    app.build()
+    html = (app.outdir / "requirements.html").read_text(encoding="utf-8")
+
+    assert f'id="{item_anchor("REQ006")}-item"' in html
+    assert f'href="#{item_anchor("REQ006")}-item"' in html
+    assert f'id="{item_anchor("REQ006")}-id1"' not in html
 
 
 @FUTURE
