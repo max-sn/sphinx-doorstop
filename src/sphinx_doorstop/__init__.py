@@ -6,6 +6,7 @@ from sphinx.application import Sphinx
 from sphinx.util.typing import ExtensionMetadata
 
 from sphinx_doorstop._version import __version__
+from sphinx_doorstop.config import resolve_doorstop_root
 from sphinx_doorstop.domain import SphinxDoorstopDomain
 from sphinx_doorstop.exclude import exclude_item_files
 
@@ -42,6 +43,8 @@ def setup(app: Sphinx) -> ExtensionMetadata:
         ),
     )
     app.add_domain(SphinxDoorstopDomain)
+    # Resolve doorstop_root before the item files are excluded, as that needs the Doorstop tree
+    app.connect("config-inited", resolve_doorstop_root, priority=400)
     app.connect("config-inited", exclude_item_files)
 
     return {

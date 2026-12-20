@@ -7,8 +7,9 @@ Configuration
 .. confval:: doorstop_root
     :type: ``str | Path``
 
-    The root directory of the Doorstop tree. Relative to Sphinx's 'conf.py'
-    file. Default ``"."``.
+    The root directory of the Doorstop tree. A relative path is relative to the
+    directory of Sphinx's ``conf.py`` file, also when that is not the source
+    directory (``sphinx-build -c``). Default ``"."``.
 
     If the Doorstop tree is inside the Sphinx source directory, its Markdown item
     files are added to Sphinx's `exclude_patterns`_ automatically, so they are not

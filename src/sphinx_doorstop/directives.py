@@ -94,7 +94,7 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
 
     @override
     def run(self) -> list[nodes.Node]:
-        doorstop_root = (Path(self.env.srcdir) / self.config["doorstop_root"]).resolve()
+        doorstop_root = self.config["doorstop_root"]
         doc_name = self.arguments[0]
 
         # Try to build the doorstop tree, but raise an error on failure
