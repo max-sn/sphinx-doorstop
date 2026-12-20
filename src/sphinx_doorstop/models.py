@@ -42,6 +42,9 @@ class SphinxDoorstopDocument:
         Name of the Sphinx page that includes the document, e.g. ``sub/page``.
     source
         The Doorstop document itself.
+    item_files
+        Absolute paths of the item files of the document, including inactive items, when the page was read. Used
+        to read the page again when an item file is added.
     """
 
     prefix: str
@@ -49,6 +52,7 @@ class SphinxDoorstopDocument:
     source: doorstop.Document
     sep: str | None = None
     priority: int = 0
+    item_files: frozenset[str] = frozenset()
 
     @property
     def anchor(self) -> str:

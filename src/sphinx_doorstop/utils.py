@@ -1,6 +1,5 @@
 """Helper functions for Doorstop names and attributes."""
 
-import posixpath
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -27,7 +26,7 @@ def doorstop_target_name(target: str) -> str:
         The UID or prefix, e.g. ``REQ002`` or ``OTH001``.
     """
     path = target.split("#", 1)[0]
-    return posixpath.basename(path).removesuffix(".md").removesuffix(".MD")
+    return Path(path).name.removesuffix(".md").removesuffix(".MD")
 
 
 def get_document_title(doc: "doorstop.Document") -> str:
@@ -47,6 +46,23 @@ def get_document_title(doc: "doorstop.Document") -> str:
     if doc._attribute_defaults:
         return doc._attribute_defaults.get("doc", {}).get("title", doc.prefix)
     return doc.prefix
+
+
+def get_item_files(doc: "doorstop.Document") -> frozenset[str]:
+    """Return the absolute paths of the item files of a Doorstop document, including inactive items.
+
+    Parameters
+    ----------
+    doc
+        The Doorstop document.
+
+    Returns
+    -------
+    item_files
+        Absolute paths of the item files.
+    """
+    # _iter() also yields inactive items, unlike iterating the document
+    return frozenset(str(Path(item.path).resolve()) for item in doc._iter() if item.path)
 
 
 def get_item_text_line(item: "doorstop.Item", text: str) -> int | None:

@@ -22,6 +22,7 @@ from sphinx_doorstop.models import SphinxDoorstopDocument, SphinxDoorstopItem
 from sphinx_doorstop.utils import (
     doorstop_target_name,
     get_document_title,
+    get_item_files,
     get_item_text_line,
     get_item_title_and_text,
 )
@@ -121,6 +122,7 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
             sphinx_doc_name=self.env.current_document.docname,
             source=doc,
             sep=doc.sep,
+            item_files=get_item_files(doc),
         )
 
         # Use cast to get proper DoorstopDomain type
