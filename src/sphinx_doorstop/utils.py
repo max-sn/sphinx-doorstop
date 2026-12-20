@@ -1,10 +1,15 @@
 """Helper functions for Doorstop names and attributes."""
 
 import posixpath
+import re
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import doorstop
+
+# Line that starts or ends the YAML front matter of a Markdown item file, as in python-frontmatter
+FRONT_MATTER_BOUNDARY = re.compile(r"^-{3,}\s*$")
 
 
 def doorstop_target_name(target: str) -> str:
@@ -42,6 +47,41 @@ def get_document_title(doc: "doorstop.Document") -> str:
     if doc._attribute_defaults:
         return doc._attribute_defaults.get("doc", {}).get("title", doc.prefix)
     return doc.prefix
+
+
+def get_item_text_line(item: "doorstop.Item", text: str) -> int | None:
+    """Return the line in the item file where ``text`` starts.
+
+    Doorstop keeps the lines of the item text as they are in the file, apart from trailing whitespace, so the text
+    can be found in the file after the YAML front matter.
+
+    Parameters
+    ----------
+    item
+        The Doorstop item.
+    text
+        The item text, or the part of it shown below the item title.
+
+    Returns
+    -------
+    line
+        The line number (starting at 1) in the item file where ``text`` starts, or ``None`` if the text is empty or
+        cannot be found in the file.
+    """
+    text_lines = text.split("\n")
+    if not text.strip() or not item.path:
+        return None
+    try:
+        file_lines = [line.rstrip() for line in Path(item.path).read_text(encoding="utf-8").splitlines()]
+    except OSError:
+        return None
+    start = 0
+    if file_lines and FRONT_MATTER_BOUNDARY.match(file_lines[0]):
+        start = next((i + 1 for i in range(1, len(file_lines)) if FRONT_MATTER_BOUNDARY.match(file_lines[i])), 0)
+    for index in range(start, len(file_lines) - len(text_lines) + 1):
+        if file_lines[index : index + len(text_lines)] == text_lines:
+            return index + 1
+    return None
 
 
 def get_item_title_and_text(item: "doorstop.Item") -> tuple[str, str]:

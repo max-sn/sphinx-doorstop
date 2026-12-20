@@ -1,6 +1,9 @@
 """The ``doorstop:document`` directive, which includes a Doorstop document in a Sphinx page."""
 
+import logging as std_logging
 import os
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
@@ -12,11 +15,16 @@ from myst_parser.parsers.docutils_ import Parser
 from myst_parser.parsers.sphinx_ import MystParser
 from sphinx import addnodes
 from sphinx.util import logging
-from sphinx.util.docutils import SphinxDirective, new_document
+from sphinx.util.docutils import LoggingReporter, SphinxDirective, new_document
 
 from sphinx_doorstop.exceptions import SphinxDoorstopError
 from sphinx_doorstop.models import SphinxDoorstopDocument, SphinxDoorstopItem
-from sphinx_doorstop.utils import doorstop_target_name, get_document_title, get_item_title_and_text
+from sphinx_doorstop.utils import (
+    doorstop_target_name,
+    get_document_title,
+    get_item_text_line,
+    get_item_title_and_text,
+)
 
 if TYPE_CHECKING:
     from sphinx.environment import BuildEnvironment
@@ -24,6 +32,50 @@ if TYPE_CHECKING:
     from sphinx_doorstop.domain import SphinxDoorstopDomain
 
 logger = logging.getLogger(__name__)
+
+
+class _RelocateWarnings(std_logging.Filter):
+    """Log filter that moves warnings located at a line of a Sphinx page to the same line of another file."""
+
+    def __init__(self, docname: str, path: str) -> None:
+        super().__init__()
+        self.docname = docname
+        self.path = path
+
+    @override
+    def filter(self, record: std_logging.LogRecord) -> bool:
+        location = getattr(record, "location", None)
+        if isinstance(location, tuple) and len(location) == 2 and location[0] == self.docname:
+            line = location[1]
+            record.location = f"{self.path}:{line}" if line else f"{self.path}:"
+        return True
+
+
+@contextmanager
+def warnings_located_in(docname: str, path: str) -> Generator[None]:
+    """Report warnings located at a line of the page ``docname`` at the same line of ``path`` instead.
+
+    MyST reports warnings found while parsing at the current page, with the line number in the parsed text. While
+    parsing item text, those warnings belong to the item file.
+
+    Parameters
+    ----------
+    docname
+        Name of the Sphinx page that includes the item.
+    path
+        Path of the item file.
+    """
+    relocate = _RelocateWarnings(docname, path)
+    handlers = std_logging.getLogger(logging.NAMESPACE).handlers
+    for handler in handlers:
+        # Insert before Sphinx's own filters, which turn the page and line into a file location
+        handler.filters.insert(0, relocate)
+    try:
+        yield
+    finally:
+        for handler in handlers:
+            if relocate in handler.filters:
+                handler.filters.remove(relocate)
 
 
 class SphinxDoorstopDocumentDirective(SphinxDirective):
@@ -262,15 +314,28 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
 
         section += fields
 
-        docutils_doc = new_document(
-            "<doorstop-item>",
-            settings=self.state.document.settings,
+        item_path = os.path.abspath(item.path) if item.path else "<doorstop-item>"
+        docutils_doc = new_document(item_path, settings=self.state.document.settings)
+        # Sphinx reuses the reporter of the first document it created, which would report its source for all items.
+        # Like the page reporter, log the messages as Sphinx warnings.
+        page_reporter = self.state.document.reporter
+        docutils_doc.reporter = LoggingReporter(
+            item_path,
+            page_reporter.report_level,
+            page_reporter.halt_level,
+            page_reporter.debug_flag,
+            page_reporter.error_handler,
         )
 
         # Parse the item text below a synthetic level 1 heading, so MyST does not warn that the text starts
         # below H1. The item title is already the section title, so the synthetic heading is dropped below.
         # Its text is the item anchor, so it does not take the name of a heading in the item text.
-        markdown_parser.parse(f"# {doorstop_item.anchor}\n\n{text}", docutils_doc)
+        # Blank lines after the heading move the text to the line where it starts in the item file, so warnings
+        # about the item text have the line number of the item file.
+        text_line = get_item_text_line(item, text)
+        blank_lines = text_line - 2 if text_line is not None and text_line >= 2 else 1
+        with warnings_located_in(self.env.current_document.docname, item_path):
+            markdown_parser.parse(f"# {doorstop_item.anchor}\n{'\n' * blank_lines}{text}", docutils_doc)
         self.convert_item_links_to_cross_references(docutils_doc)
 
         # Scope the ids generated while parsing the item text to this item, so headings with the same text in
