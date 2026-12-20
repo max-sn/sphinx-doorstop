@@ -39,6 +39,13 @@ Directives
 
     Include all items from a document with ``<prefix>``.
 
+    Each item gets a heading with the Markdown header of the item (its first
+    line, if that starts with ``#``). Without a header, the heading is the
+    same as in ``doorstop publish``: a heading item (a level that ends in
+    ``.0``, and not normative) uses the first line of its text, and other
+    items use their UID. For a heading item, that first line is not repeated
+    below the heading.
+
     .. rst:directive:option:: numbered
 
         Add the `Doorstop item level`_ as heading number for every item in this

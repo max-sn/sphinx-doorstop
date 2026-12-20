@@ -16,7 +16,7 @@ from sphinx.util.docutils import SphinxDirective, new_document
 
 from sphinx_doorstop.exceptions import SphinxDoorstopError
 from sphinx_doorstop.models import SphinxDoorstopDocument, SphinxDoorstopItem
-from sphinx_doorstop.utils import doorstop_target_name, get_document_title
+from sphinx_doorstop.utils import doorstop_target_name, get_document_title, get_item_title_and_text
 
 if TYPE_CHECKING:
     from sphinx.environment import BuildEnvironment
@@ -243,10 +243,11 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
             source=item,
         )
         domain.add_item(doorstop_item)
-        section = nodes.section(ids=[doorstop_item.anchor], names=[item.header])
+        title, text = get_item_title_and_text(item)
+        section = nodes.section(ids=[doorstop_item.anchor], names=[title])
 
         # Add heading
-        heading = item.header
+        heading = title
         if "numbered" in self.options:
             heading = f"{item.level} {heading}"
         section += nodes.title(heading, heading)
@@ -267,9 +268,9 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         )
 
         # Parse the item text below a synthetic level 1 heading, so MyST does not warn that the text starts
-        # below H1. The item header is already the section title, so the synthetic heading is dropped below.
+        # below H1. The item title is already the section title, so the synthetic heading is dropped below.
         # Its text is the item anchor, so it does not take the name of a heading in the item text.
-        markdown_parser.parse(f"# {doorstop_item.anchor}\n\n{doorstop_item.source.text}", docutils_doc)
+        markdown_parser.parse(f"# {doorstop_item.anchor}\n\n{text}", docutils_doc)
         self.convert_item_links_to_cross_references(docutils_doc)
 
         # Scope the ids generated while parsing the item text to this item, so headings with the same text in

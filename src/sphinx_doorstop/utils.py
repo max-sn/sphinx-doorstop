@@ -42,3 +42,31 @@ def get_document_title(doc: "doorstop.Document") -> str:
     if doc._attribute_defaults:
         return doc._attribute_defaults.get("doc", {}).get("title", doc.prefix)
     return doc.prefix
+
+
+def get_item_title_and_text(item: "doorstop.Item") -> tuple[str, str]:
+    """Return the title of a Doorstop item, and the text to show below it.
+
+    This mirrors ``doorstop publish`` for items without a Markdown header: heading items use the first line of
+    their text, other items their UID.
+
+    Parameters
+    ----------
+    item
+        The Doorstop item.
+
+    Returns
+    -------
+    title
+        The item's Markdown header. Without a header, the first line of the text for a heading item, or the UID.
+    text
+        The item's text. For a heading item without a header, the first line is left out, as it is the title.
+    """
+    text = str(item.text)
+    if item.header:
+        return str(item.header), text
+    if item.heading:
+        first_line, _, rest = text.lstrip("\n").partition("\n")
+        if first_line.strip():
+            return first_line.strip(), rest
+    return str(item.uid), text
