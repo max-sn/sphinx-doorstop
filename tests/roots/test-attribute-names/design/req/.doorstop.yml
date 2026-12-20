@@ -1,0 +1,9 @@
+settings:
+  digits: 3
+  itemformat: markdown
+  prefix: REQ
+  sep: ''
+attributes:
+  publish:
+    - verification_method
+    - owner
