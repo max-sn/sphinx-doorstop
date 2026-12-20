@@ -450,12 +450,15 @@ def format_custom_attribute_name(name: str, name_map: dict[str, str] | None) -> 
             return name
         if name in name_map:
             return name_map[name]
+        # Warn once per attribute name, not for every item that has the attribute
         logger.warning(
-            f"Custom attribute name formatter is a dict but has no entry for {name}, using the default formatter."
+            "Custom attribute name formatter is a dict but has no entry for %s, using the default formatter.",
+            name,
+            once=True,
         )
         return default_custom_attribute_formatter(name)
     else:
-        logger.warning("Invalid custom attribute formatter, using the default formatter.")
+        logger.warning("Invalid custom attribute formatter, using the default formatter.", once=True)
         return default_custom_attribute_formatter(name)
 
 

@@ -23,7 +23,7 @@ Configuration
 
         doorstop_custom_attribute_name_map = {"invented-by": "Author"}
 
-    If an attribute name is not present in the dictionary this is logged as a warning.
+    If an attribute name is not present in the dictionary this is logged as a warning, once per attribute name.
 
     If omitted or set to ``None``, a default formatter will be used that replaces separators with spaces and capitalizes
     the name. The used function is shown below.
