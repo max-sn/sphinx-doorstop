@@ -61,7 +61,7 @@ def exclude_item_files(app: Sphinx, config: Config) -> None:
     """
     srcdir = Path(app.srcdir).resolve()
     try:
-        tree = doorstop.build(root=(srcdir / config["doorstop_root"]).resolve())
+        tree = doorstop.build(root=config["doorstop_root"])
     except doorstop.DoorstopError:
         # The doorstop:document directive reports this error, if it is used
         return
