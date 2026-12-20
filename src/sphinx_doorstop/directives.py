@@ -1,7 +1,6 @@
 """The ``doorstop:document`` directive, which includes a Doorstop document in a Sphinx page."""
 
 import logging as std_logging
-import os
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -316,7 +315,7 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
 
         section += fields
 
-        item_path = os.path.abspath(item.path) if item.path else "<doorstop-item>"
+        item_path = str(Path(item.path).resolve()) if item.path else "<doorstop-item>"
         docutils_doc = new_document(item_path, settings=self.state.document.settings)
         # Sphinx reuses the reporter of the first document it created, which would report its source for all items.
         # Like the page reporter, log the messages as Sphinx warnings.
@@ -514,6 +513,6 @@ def doorstop_document_relative_path_to_page_relative_path(img: nodes.image, doc_
         return asset_uri
     absolute_asset_path = (doc_dir / Path(asset_uri)).resolve()
     try:
-        return Path(os.path.relpath(absolute_asset_path, page_dir.resolve())).as_posix()
+        return absolute_asset_path.relative_to(page_dir.resolve(), walk_up=True).as_posix()
     except ValueError:
         return absolute_asset_path.as_posix()
