@@ -37,7 +37,8 @@ class SphinxDoorstopDomain(Domain):
         "documents": [],  # object list
     }
 
-    data_version = 0
+    # Version 1: documents record their item files
+    data_version = 1
 
     def find_targets(self, target: str) -> list[SphinxDoorstopDocument | SphinxDoorstopItem]:
         """Return the documents and items that ``target`` (a UID, prefix or path to an item file) refers to."""
